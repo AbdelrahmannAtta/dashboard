@@ -3,17 +3,20 @@
 import React from "react";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { ArrowUpRight, TrendingDown, TrendingUp } from "lucide-react";
+import { ArrowUpRight, Minus, TrendingDown, TrendingUp } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
+import { cn, formatNumber } from "@/lib/utils";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import type { Trend } from "@/types/dashboard";
 
 interface StatsCardProps {
   title: string;
   value: string;
+  previousValueFormatted?: string;
   icon: LucideIcon;
-  delta?: number | null;
+  changePercent?: number;
+  trend?: Trend;
   href?: string;
   onClick?: () => void;
   actionHint?: string;
@@ -23,15 +26,18 @@ interface StatsCardProps {
 export function StatsCard({
   title,
   value,
+  previousValueFormatted,
   icon: Icon,
-  delta,
+  changePercent,
+  trend,
   href,
   onClick,
   actionHint,
   accentTone = "default",
 }: StatsCardProps) {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const isInteractive = Boolean(href || onClick);
+  const numberLocale = locale === "ar" ? "ar-EG" : "en-US";
 
   const iconToneClasses = {
     gold: "border-[#D6A51F]/30 bg-[#D6A51F]/10 text-[#E8B923]",
@@ -40,6 +46,21 @@ export function StatsCard({
     orange: "border-orange-500/25 bg-orange-500/10 text-orange-400",
     default: "border-[#2A2A2E] bg-[#1A1A1D] text-zinc-300",
   }[accentTone];
+
+  const trendColor =
+    trend === "up"
+      ? "text-emerald-400"
+      : trend === "down"
+      ? "text-red-400"
+      : "text-zinc-400";
+
+  const TrendIcon =
+    trend === "up" ? TrendingUp : trend === "down" ? TrendingDown : Minus;
+
+  const formattedChange =
+    typeof changePercent === "number"
+      ? `${changePercent > 0 ? "+" : ""}${formatNumber(changePercent, numberLocale)}%`
+      : null;
 
   const inner = (
     <Card
@@ -58,6 +79,11 @@ export function StatsCard({
             <p className="text-2xl font-bold tracking-tight text-white tabular-nums">
               {value}
             </p>
+            {previousValueFormatted && (
+              <p className="text-[11px] text-zinc-500 tabular-nums">
+                {locale === "ar" ? "السابق:" : "Prev:"} {previousValueFormatted}
+              </p>
+            )}
           </div>
           <div
             className={cn(
@@ -70,20 +96,16 @@ export function StatsCard({
         </div>
 
         <div className="mt-4 flex items-center justify-between gap-2 text-xs">
-          {typeof delta === "number" ? (
+          {formattedChange !== null && trend ? (
             <span
               className={cn(
                 "inline-flex items-center gap-1 font-medium tabular-nums",
-                delta >= 0 ? "text-emerald-400" : "text-red-400"
+                trendColor
               )}
             >
-              {delta >= 0 ? (
-                <TrendingUp className="h-3.5 w-3.5" />
-              ) : (
-                <TrendingDown className="h-3.5 w-3.5" />
-              )}
+              <TrendIcon className="h-3.5 w-3.5" />
               <span>
-                {delta > 0 ? `+${delta}%` : `${delta}%`} {t.dashboard.cards.vsLastPeriod}
+                {formattedChange} {t.dashboard.cards.vsLastPeriod}
               </span>
             </span>
           ) : (
@@ -91,7 +113,7 @@ export function StatsCard({
           )}
 
           {isInteractive && (
-            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#E8B923]">
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#E8B923] shrink-0">
               {actionHint}
               <ArrowUpRight className="h-3.5 w-3.5" />
             </span>

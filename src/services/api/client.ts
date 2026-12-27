@@ -75,8 +75,10 @@ export function registerUnauthorizedHandler(handler: (() => void) | null) {
 export function normalizeApiError(error: unknown): ApiError {
   if (axios.isAxiosError(error)) {
     const axiosError = error as AxiosError<{
-      message?: string;
+      message?: string | string[];
+      error?: string;
       code?: string;
+      statusCode?: number;
       fieldErrors?: Record<string, string>;
       errors?: Record<string, string>;
     }>;
@@ -91,14 +93,16 @@ export function normalizeApiError(error: unknown): ApiError {
 
     const statusCode = axiosError.response?.status;
     const data = axiosError.response?.data;
+    const rawMsg = data?.message;
+    const message = Array.isArray(rawMsg)
+      ? rawMsg.join(", ")
+      : rawMsg || axiosError.message || "An unexpected network error occurred.";
 
     return {
-      message:
-        data?.message ||
-        axiosError.message ||
-        "An unexpected network error occurred.",
+      message,
+      error: data?.error,
       code: data?.code || axiosError.code,
-      statusCode,
+      statusCode: data?.statusCode ?? statusCode,
       fieldErrors: data?.fieldErrors || data?.errors,
     };
   }
@@ -107,6 +111,7 @@ export function normalizeApiError(error: unknown): ApiError {
     const typed = error as ApiError;
     return {
       message: typed.message,
+      error: typed.error,
       code: typed.code,
       statusCode: typed.statusCode,
       fieldErrors: typed.fieldErrors,
@@ -118,21 +123,22 @@ export function normalizeApiError(error: unknown): ApiError {
   };
 }
 
+/**
+ * Centralized Axios client that routes QREVO Super Admin requests through our
+ * Next.js server-side proxy (`/api/qrevo/*`) so `COMPANY_ADMIN_KEY` stays server-only.
+ */
 const axiosInstance: AxiosInstance = axios.create({
-  baseURL: APP_CONFIG.apiUrl,
-  timeout: 15000,
+  baseURL: APP_CONFIG.proxyBaseUrl,
+  timeout: 20000,
   headers: {
     "Content-Type": "application/json",
     Accept: "application/json",
   },
-  withCredentials: true,
 });
 
 axiosInstance.interceptors.request.use((config) => {
-  const isCompanyRoute = config.url?.startsWith("/company");
-  const token = isCompanyRoute
-    ? getCompanyAuthToken() || getApiAuthToken()
-    : getApiAuthToken();
+  const isCompanyPortalAuth = config.url?.startsWith("/company/auth/");
+  const token = isCompanyPortalAuth ? getCompanyAuthToken() : getApiAuthToken();
   if (token && config.headers) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -142,7 +148,12 @@ axiosInstance.interceptors.request.use((config) => {
 axiosInstance.interceptors.response.use(
   (response) => response,
   (error: AxiosError) => {
-    if (error.response?.status === 401 && onUnauthorizedHandler) {
+    const url = error.config?.url || "";
+    const isAdminKeyProxyCall =
+      url.startsWith("/company/") && !url.startsWith("/company/auth/");
+
+    // Do not clear admin UI session on backend x-company-key 401s — surface backend message in ErrorState
+    if (error.response?.status === 401 && !isAdminKeyProxyCall && onUnauthorizedHandler) {
       setApiAuthToken(null);
       onUnauthorizedHandler();
     }
@@ -183,21 +194,6 @@ export const apiClient = {
 
   async delete<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
     const response = await axiosInstance.delete<T>(url, config);
-    return response.data;
-  },
-
-  async upload<T>(
-    url: string,
-    formData: FormData,
-    config?: AxiosRequestConfig
-  ): Promise<T> {
-    const response = await axiosInstance.post<T>(url, formData, {
-      ...config,
-      headers: {
-        "Content-Type": "multipart/form-data",
-        ...config?.headers,
-      },
-    });
     return response.data;
   },
 };

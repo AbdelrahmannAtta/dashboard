@@ -3,12 +3,15 @@
 import React from "react";
 import { Badge } from "./badge";
 import { useLanguage } from "@/i18n/LanguageProvider";
-import type { CompanyStatus, PaymentStatus } from "@/types/company";
+import type { CompanyStatus } from "@/types/company";
 
 type SupportedStatus =
   | CompanyStatus
-  | PaymentStatus
   | "archived"
+  | "paid"
+  | "pending"
+  | "failed"
+  | "refunded"
   | "invited"
   | "disabled"
   | "inactive";
@@ -18,12 +21,13 @@ export function StatusBadge({ status }: { status: SupportedStatus }) {
 
   const variantMap: Record<
     SupportedStatus,
-    "success" | "info" | "danger" | "warning" | "secondary"
+    "success" | "info" | "danger" | "warning" | "default" | "secondary"
   > = {
     active: "success",
     paid: "success",
     trial: "info",
     invited: "info",
+    paused: "default",
     expired: "danger",
     failed: "danger",
     suspended: "warning",
@@ -39,6 +43,7 @@ export function StatusBadge({ status }: { status: SupportedStatus }) {
     paid: "bg-emerald-400",
     trial: "bg-blue-400",
     invited: "bg-blue-400",
+    paused: "bg-[#E8B923]",
     expired: "bg-red-400",
     failed: "bg-red-400",
     suspended: "bg-orange-400",
@@ -49,10 +54,12 @@ export function StatusBadge({ status }: { status: SupportedStatus }) {
     inactive: "bg-zinc-500",
   };
 
+  const safeStatus = (status in variantMap ? status : "trial") as SupportedStatus;
+
   return (
-    <Badge variant={variantMap[status]} className="whitespace-nowrap">
-      <span className={`h-1.5 w-1.5 rounded-full ${dotMap[status]}`} />
-      <span>{t.status[status]}</span>
+    <Badge variant={variantMap[safeStatus]} className="whitespace-nowrap">
+      <span className={`h-1.5 w-1.5 rounded-full ${dotMap[safeStatus]}`} />
+      <span>{t.status[safeStatus]}</span>
     </Badge>
   );
 }

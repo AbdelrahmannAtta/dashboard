@@ -97,6 +97,7 @@ export interface TranslationDictionary {
   status: {
     active: string;
     trial: string;
+    paused: string;
     expired: string;
     suspended: string;
     archived: string;

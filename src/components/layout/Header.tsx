@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Bell,
   ChevronRight,
   FlaskConical,
   Globe,
@@ -17,8 +16,6 @@ import {
 import { useLanguage } from "@/i18n/LanguageProvider";
 import { useAuth } from "@/providers/AuthProvider";
 import { isMockMode } from "@/lib/constants";
-import { useMarkNotificationRead, useNotifications } from "@/hooks/useDashboard";
-import { formatDateTime } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,10 +39,6 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
   const { t, locale, toggleLocale, dir } = useLanguage();
   const { user, logout } = useAuth();
   const [quickSearch, setQuickSearch] = useState("");
-  const { data: notifications = [] } = useNotifications();
-  const markRead = useMarkNotificationRead();
-
-  const unreadCount = notifications.filter((n) => !n.read).length;
 
   const getPageMeta = () => {
     if (pathname === "/dashboard") {
@@ -199,7 +192,7 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
           </div>
         </div>
 
-        {/* Right: Quick Search, Mock Indicator, Language, Notifications, Profile */}
+        {/* Right: Global Search, Mock Indicator, Language, Profile */}
         <div className="flex items-center gap-2 sm:gap-3">
           <form
             onSubmit={handleQuickSearchSubmit}
@@ -235,69 +228,6 @@ export function Header({ onOpenMobileMenu }: HeaderProps) {
             <Globe className="h-3.5 w-3.5 text-[#D6A51F]" />
             <span>{locale === "en" ? "العربية" : "EN"}</span>
           </Button>
-
-          {/* Notifications Dropdown */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                size="icon"
-                className="relative h-8.5 w-8.5"
-                aria-label={t.nav.notifications}
-              >
-                <Bell className="h-4 w-4 text-zinc-300" />
-                {unreadCount > 0 && (
-                  <span className="absolute -end-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#D6A51F] px-1 text-[10px] font-bold text-[#090909]">
-                    {unreadCount}
-                  </span>
-                )}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align={dir === "rtl" ? "start" : "end"} className="w-80">
-              <DropdownMenuLabel className="flex items-center justify-between">
-                <span>{t.nav.notifications}</span>
-                {unreadCount > 0 && (
-                  <span className="text-[11px] font-normal text-[#E8B923]">
-                    {unreadCount}
-                  </span>
-                )}
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              {notifications.length === 0 ? (
-                <div className="px-3 py-6 text-center text-xs text-zinc-400">
-                  {t.nav.noNotifications}
-                </div>
-              ) : (
-                <div className="max-h-80 overflow-y-auto space-y-1">
-                  {notifications.map((item) => (
-                    <DropdownMenuItem
-                      key={item.id}
-                      onClick={() => {
-                        if (!item.read) markRead.mutate(item.id);
-                        if (item.href) router.push(item.href);
-                      }}
-                      className="flex flex-col items-start gap-1 p-2.5"
-                    >
-                      <div className="flex w-full items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-white">
-                          {item.title}
-                        </span>
-                        {!item.read && (
-                          <span className="h-2 w-2 shrink-0 rounded-full bg-[#D6A51F]" />
-                        )}
-                      </div>
-                      <p className="text-[11px] leading-snug text-zinc-400">
-                        {item.description}
-                      </p>
-                      <span className="text-[10px] text-zinc-500">
-                        {formatDateTime(item.createdAt, locale === "ar" ? "ar-EG" : "en-US")}
-                      </span>
-                    </DropdownMenuItem>
-                  ))}
-                </div>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
 
           {/* Admin Profile Dropdown */}
           <DropdownMenu>

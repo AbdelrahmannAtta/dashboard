@@ -9,8 +9,8 @@ import {
   Clock,
   CreditCard,
   Edit,
-  Eye,
   ExternalLink,
+  Eye,
   MoreHorizontal,
   PauseCircle,
   RotateCcw,
@@ -25,13 +25,23 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useLanguage } from "@/i18n/LanguageProvider";
-import { useAuth } from "@/providers/AuthProvider";
-import type { Company } from "@/types/company";
-import type { CompanyModalAction } from "./CompanyActionModals";
+import type { CompanyListItem } from "@/types/company";
+
+export type CompanyModalAction =
+  | "activate"
+  | "pause"
+  | "change-plan"
+  | "extend"
+  | "trial"
+  | "archive"
+  | "restore"
+  | "preview-menu"
+  | "support-access"
+  | "edit";
 
 interface CompanyActionsProps {
-  company: Company;
-  onTriggerAction: (company: Company, action: CompanyModalAction) => void;
+  company: CompanyListItem;
+  onTriggerAction: (company: CompanyListItem, action: CompanyModalAction) => void;
   hideViewDetails?: boolean;
 }
 
@@ -40,14 +50,7 @@ export function CompanyActions({
   onTriggerAction,
   hideViewDetails = false,
 }: CompanyActionsProps) {
-  const { t, dir } = useLanguage();
-  const { hasPermission } = useAuth();
-
-  const canUpdate = hasPermission("companies:update");
-  const canLifecycle = hasPermission("companies:lifecycle");
-  const canManageSub = hasPermission("subscriptions:manage");
-  const canSupport = hasPermission("support_access:use");
-  const canArchive = hasPermission("companies:archive");
+  const { t, dir, locale } = useLanguage();
 
   return (
     <DropdownMenu>
@@ -61,81 +64,61 @@ export function CompanyActions({
           <MoreHorizontal className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align={dir === "rtl" ? "start" : "end"} className="w-52">
+      <DropdownMenuContent align={dir === "rtl" ? "start" : "end"} className="w-56">
         {!hideViewDetails && (
           <DropdownMenuItem asChild>
-            <Link href={`/dashboard/companies/${company.id}`}>
+            <Link href={`/dashboard/companies/${company.companyId}`}>
               <Eye className="h-4 w-4 text-zinc-400" />
               <span>{t.companies.actions.viewDetails}</span>
             </Link>
           </DropdownMenuItem>
         )}
 
-        {canUpdate && (
-          <DropdownMenuItem onClick={() => onTriggerAction(company, "edit")}>
-            <Edit className="h-4 w-4 text-zinc-400" />
-            <span>{t.companies.actions.editCompany}</span>
-          </DropdownMenuItem>
-        )}
+        <DropdownMenuItem onClick={() => onTriggerAction(company, "edit")}>
+          <Edit className="h-4 w-4 text-zinc-400" />
+          <span>{t.companies.actions.editCompany}</span>
+        </DropdownMenuItem>
 
-        {!company.isArchived && (
+        {!company.isArchived ? (
           <>
             <DropdownMenuSeparator />
 
-            {canLifecycle &&
-              (company.status === "expired" || company.status === "trial") && (
-                <DropdownMenuItem
-                  onClick={() => onTriggerAction(company, "activate")}
-                  className="text-emerald-400 focus:text-emerald-300"
-                >
-                  <CheckCircle2 className="h-4 w-4" />
-                  <span>{t.companies.actions.activate}</span>
-                </DropdownMenuItem>
-              )}
-
-            {canLifecycle && company.status === "suspended" && (
+            {company.subscriptionStatus !== "active" && (
               <DropdownMenuItem
-                onClick={() => onTriggerAction(company, "reactivate")}
+                onClick={() => onTriggerAction(company, "activate")}
                 className="text-emerald-400 focus:text-emerald-300"
               >
                 <CheckCircle2 className="h-4 w-4" />
-                <span>{t.companies.actions.reactivate}</span>
+                <span>{t.companies.actions.activate}</span>
               </DropdownMenuItem>
             )}
 
-            {canLifecycle &&
-              (company.status === "active" || company.status === "trial") && (
-                <DropdownMenuItem
-                  onClick={() => onTriggerAction(company, "suspend")}
-                  className="text-orange-400 focus:text-orange-300"
-                >
-                  <PauseCircle className="h-4 w-4" />
-                  <span>{t.companies.actions.suspend}</span>
-                </DropdownMenuItem>
-              )}
-
-            {canManageSub && (
-              <>
-                <DropdownMenuItem
-                  onClick={() => onTriggerAction(company, "change-plan")}
-                >
-                  <CreditCard className="h-4 w-4 text-zinc-400" />
-                  <span>{t.companies.actions.changePlan}</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => onTriggerAction(company, "extend")}
-                >
-                  <CalendarPlus className="h-4 w-4 text-zinc-400" />
-                  <span>{t.companies.actions.extendSubscription}</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() => onTriggerAction(company, "trial")}
-                >
-                  <Clock className="h-4 w-4 text-zinc-400" />
-                  <span>{t.companies.actions.startTrial}</span>
-                </DropdownMenuItem>
-              </>
+            {company.subscriptionStatus !== "paused" && (
+              <DropdownMenuItem
+                onClick={() => onTriggerAction(company, "pause")}
+                className="text-[#E8B923] focus:text-[#E8B923]"
+              >
+                <PauseCircle className="h-4 w-4" />
+                <span>{locale === "ar" ? "إيقاف مؤقت" : "Pause Temporarily"}</span>
+              </DropdownMenuItem>
             )}
+
+            <DropdownMenuItem
+              onClick={() => onTriggerAction(company, "change-plan")}
+            >
+              <CreditCard className="h-4 w-4 text-zinc-400" />
+              <span>{t.companies.actions.changePlan}</span>
+            </DropdownMenuItem>
+
+            <DropdownMenuItem onClick={() => onTriggerAction(company, "extend")}>
+              <CalendarPlus className="h-4 w-4 text-zinc-400" />
+              <span>{t.companies.actions.extendSubscription}</span>
+            </DropdownMenuItem>
+
+            <DropdownMenuItem onClick={() => onTriggerAction(company, "trial")}>
+              <Clock className="h-4 w-4 text-zinc-400" />
+              <span>{t.companies.actions.startTrial}</span>
+            </DropdownMenuItem>
 
             <DropdownMenuSeparator />
 
@@ -146,31 +129,24 @@ export function CompanyActions({
               <span>{t.companies.actions.previewMenu}</span>
             </DropdownMenuItem>
 
-            {canSupport && (
-              <DropdownMenuItem
-                onClick={() => onTriggerAction(company, "support-access")}
-              >
-                <ShieldCheck className="h-4 w-4 text-[#D6A51F]" />
-                <span>{t.companies.actions.supportAccess}</span>
-              </DropdownMenuItem>
-            )}
+            <DropdownMenuItem
+              onClick={() => onTriggerAction(company, "support-access")}
+            >
+              <ShieldCheck className="h-4 w-4 text-[#D6A51F]" />
+              <span>{t.companies.actions.supportAccess}</span>
+            </DropdownMenuItem>
 
-            {canArchive && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onClick={() => onTriggerAction(company, "archive")}
-                  className="text-red-400 focus:text-red-300"
-                >
-                  <Archive className="h-4 w-4" />
-                  <span>{t.companies.actions.archive}</span>
-                </DropdownMenuItem>
-              </>
-            )}
+            <DropdownMenuSeparator />
+
+            <DropdownMenuItem
+              onClick={() => onTriggerAction(company, "archive")}
+              className="text-red-400 focus:text-red-300"
+            >
+              <Archive className="h-4 w-4" />
+              <span>{t.companies.actions.archive}</span>
+            </DropdownMenuItem>
           </>
-        )}
-
-        {company.isArchived && canArchive && (
+        ) : (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem

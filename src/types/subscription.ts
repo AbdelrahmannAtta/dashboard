@@ -1,43 +1,17 @@
-export type SubscriptionPlanId = "starter" | "growth" | "enterprise" | "custom";
+import type { Localized } from "./dashboard";
+import type { PlanId } from "./company";
 
 export interface SubscriptionPlan {
-  id: SubscriptionPlanId | string;
-  name: string;
+  planId: PlanId;
+  name: Localized;
+  description: Localized;
   monthlyPrice: number;
-  annualPrice: number;
   currency: string;
+  features: Localized[];
   maxBranches: number | null;
-  loyaltyIncluded: boolean;
-  description: string;
+  status: "active" | "inactive" | string;
 }
 
-export interface ChangePlanPayload {
-  planId: string;
-  effectiveImmediately?: boolean;
-  notes?: string;
-}
-
-export interface ExtendSubscriptionPayload {
-  extensionMonths?: number;
-  extensionDays?: number;
-  newExpirationDate?: string;
-  reason?: string;
-}
-
-export interface CreateTrialPayload {
-  startDate: string;
-  durationDays: number;
-  expirationDate: string;
-  notes?: string;
-}
-
-export interface SubscriptionHistoryItem {
-  id: string;
-  planName: string;
-  status: string;
-  startDate: string;
-  endDate: string;
-  changedBy: string;
-  changedAt: string;
-  notes: string | null;
+export interface SubscriptionPlansResponse {
+  items: SubscriptionPlan[];
 }

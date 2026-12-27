@@ -2,9 +2,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { companiesApi } from "@/services/api/companies.api";
-import { financeApi } from "@/services/api/finance.api";
-import { branchesApi } from "@/services/api/branches.api";
+import { dashboardApi } from "@/services/api/dashboard.api";
 import { companyKeys } from "./useCompanies";
+import { dashboardKeys } from "./useDashboard";
+import type { QrScanDateRange } from "@/types/dashboard";
 
 export function useCompanyDetails(companyId: string) {
   return useQuery({
@@ -14,34 +15,13 @@ export function useCompanyDetails(companyId: string) {
   });
 }
 
-export function useCompanyActivity(companyId: string, enabled = true) {
+export function useCompanyQrAnalytics(
+  companyId: string,
+  period: QrScanDateRange = "30d"
+) {
   return useQuery({
-    queryKey: companyKeys.activity(companyId),
-    queryFn: ({ signal }) => companiesApi.getActivity(companyId, signal),
-    enabled: Boolean(companyId) && enabled,
-  });
-}
-
-export function useCompanyPayments(companyId: string, enabled = true) {
-  return useQuery({
-    queryKey: companyKeys.payments(companyId),
-    queryFn: ({ signal }) => financeApi.getCompanyPayments(companyId, signal),
-    enabled: Boolean(companyId) && enabled,
-  });
-}
-
-export function useCompanyBranches(companyId: string, enabled = true) {
-  return useQuery({
-    queryKey: companyKeys.branches(companyId),
-    queryFn: ({ signal }) => branchesApi.getCompanyBranches(companyId, signal),
-    enabled: Boolean(companyId) && enabled,
-  });
-}
-
-export function useCompanyMenuPreview(companyId: string, enabled = false) {
-  return useQuery({
-    queryKey: companyKeys.menuPreview(companyId),
-    queryFn: ({ signal }) => companiesApi.getMenuPreview(companyId, signal),
-    enabled: Boolean(companyId) && enabled,
+    queryKey: dashboardKeys.qrScanDetail(companyId, period),
+    queryFn: ({ signal }) => dashboardApi.getQrScanDetail(companyId, period, signal),
+    enabled: Boolean(companyId),
   });
 }

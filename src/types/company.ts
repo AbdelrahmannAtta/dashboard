@@ -1,15 +1,216 @@
-import type { PaginationParams } from "./api";
-import type { SubscriptionHistoryItem } from "./subscription";
+import type { IsoDate, Localized, Paginated } from "./dashboard";
 
-export type CompanyStatus = "active" | "trial" | "expired" | "suspended";
+export type { Localized, Paginated } from "./dashboard";
 
-export interface Company {
+export type CompanyStatus =
+  | "active"
+  | "trial"
+  | "paused"
+  | "suspended"
+  | "expired";
+
+export type PlanId = "starter" | "growth" | "enterprise" | string;
+
+export type CompanySort =
+  | "newest"
+  | "oldest"
+  | "name_asc"
+  | "name_desc"
+  | "ending_soon";
+
+export type AccountType = "all" | "active" | "archived";
+export type VenueTemplate = "classic" | "store";
+
+export interface CompanyListItem {
+  companyId: string;
+  companyName: Localized;
+  logo: string | null;
+  accessCode: string;
+  phone: string;
+  email: string;
+  plan: PlanId;
+  subscriptionStatus: CompanyStatus;
+  subscriptionStartsAt: IsoDate | null;
+  subscriptionEndsAt: IsoDate | null;
+  branchesCount: number;
+  city: Localized;
+  createdAt: IsoDate;
+  enabled: boolean;
+  isArchived: boolean;
+}
+
+export interface VenueBranch {
+  branchId: string;
+  name: Localized | string;
+  address: Localized | string;
+  phone: string;
+  status: string;
+  createdAt: IsoDate;
+}
+
+export interface SubscriptionExtension {
+  id?: string;
+  extensionDuration?: number;
+  previousEndDate?: IsoDate | null;
+  newEndDate?: IsoDate | null;
+  reason?: string | null;
+  actor?: string | null;
+  createdAt?: IsoDate;
+}
+
+export interface CompanyDetails extends CompanyListItem {
+  kind?: Localized;
+  template?: VenueTemplate;
+  address: Localized | string | null;
+  monthlyPrice: number;
+  currency: string;
+  branches: VenueBranch[];
+  updatedAt: IsoDate;
+  extensions: SubscriptionExtension[];
+}
+
+export interface CompanyFilters {
+  search?: string;
+  status?: CompanyStatus | "all";
+  plan?: PlanId | "all";
+  accountType?: AccountType;
+  archived?: boolean;
+  expiringSoon?: boolean;
+  createdFrom?: string;
+  createdTo?: string;
+  sort?: CompanySort;
+  page?: number;
+  limit?: number;
+}
+
+export interface CreateCompanyPayload {
+  slug: string;
+  name: Localized;
+  kind: Localized;
+  city: Localized;
+  pin: string;
+  template: VenueTemplate;
+  logo?: string;
+  phone?: string;
+  email?: string;
+  address?: Localized;
+}
+
+export interface UpdateCompanyPayload {
+  name?: Localized;
+  kind?: Localized;
+  city?: Localized;
+  address?: Localized;
+  logo?: string;
+  phone?: string;
+  email?: string;
+  enabled?: boolean;
+  subscriptionStatus?: CompanyStatus;
+  plan?: PlanId;
+  subscriptionMonthlyPrice?: number;
+  subscriptionCurrency?: string;
+  subscriptionStartsAt?: IsoDate | null;
+  subscriptionEndsAt?: IsoDate | null;
+  template?: VenueTemplate;
+  pin?: string;
+  accessCode?: string;
+}
+
+export interface ChangeCompanySubscriptionPayload {
+  plan: PlanId;
+  subscriptionMonthlyPrice?: number;
+  subscriptionCurrency?: string;
+  subscriptionStartsAt?: IsoDate | null;
+  subscriptionEndsAt?: IsoDate | null;
+  subscriptionStatus?: CompanyStatus;
+}
+
+export interface ExtendSubscriptionPayload {
+  extensionDuration?: number;
+  newEndDate?: IsoDate;
+  reason?: string;
+}
+
+export interface StartTrialPayload {
+  trialDuration?: number;
+  trialEndsAt?: IsoDate;
+}
+
+export interface MenuPreviewResponse {
+  companyId: string;
+  branchId: string;
+  menuUrl: string | null;
+  previewUrl?: string | null;
+  available: boolean;
+  reason?: string;
+}
+
+export interface SupportAccessRequestPayload {
+  adminName: string;
+}
+
+export interface SupportAccessResponse {
+  companyId: string;
+  redirectUrl: string | null;
+  token?: string;
+  expiresAt: IsoDate | null;
+  actor?: string;
+  message?: string;
+}
+
+export interface CompanyAuditEntry {
+  id: string;
+  action: string;
+  companyId: string;
+  actor: string;
+  details: Record<string, unknown> | string | null;
+  createdAt: IsoDate;
+}
+
+export type PaginatedCompanies = Paginated<CompanyListItem>;
+export type PaginatedAuditLogs = Paginated<CompanyAuditEntry>;
+
+export function getLocalizedText(
+  value: Localized | string | null | undefined,
+  locale: "en" | "ar"
+): string {
+  if (!value) return "—";
+  if (typeof value === "string") return value || "—";
+  return (locale === "ar" ? value.ar || value.en : value.en || value.ar) || "—";
+}
+
+export function resolveCompanyLogoUrl(logo: string | null | undefined): string | null {
+  if (!logo) return null;
+  if (logo.startsWith("http://") || logo.startsWith("https://") || logo.startsWith("data:")) {
+    return logo;
+  }
+  if (logo.startsWith("/")) {
+    return `https://qrevo-system.vercel.app${logo}`;
+  }
+  return null;
+}
+
+export function isCompanyExpiringWithinDays(
+  status: CompanyStatus | string,
+  endsAt: IsoDate | null,
+  days = 14
+): boolean {
+  if (status !== "active" && status !== "trial") return false;
+  if (!endsAt) return false;
+  const end = new Date(endsAt);
+  if (Number.isNaN(end.getTime())) return false;
+  const diffDays = (end.getTime() - Date.now()) / (1000 * 60 * 60 * 24);
+  return diffDays >= -1 && diffDays <= days;
+}
+
+// Kept for the /company/[companyId] representative portal view
+export interface CompanyDetail {
   id: string;
   name: string;
   logo: string | null;
   accessCode: string;
   phone: string | null;
-  status: CompanyStatus;
+  status: "active" | "trial" | "expired" | "suspended";
   subscriptionPlan: string;
   subscriptionPlanId: string;
   subscriptionStartDate: string;
@@ -20,9 +221,6 @@ export interface Company {
   branchManagementEnabled: boolean;
   isArchived: boolean;
   createdAt: string;
-}
-
-export interface CompanyDetail extends Company {
   address: string | null;
   country: string | null;
   city: string | null;
@@ -30,128 +228,4 @@ export interface CompanyDetail extends Company {
   publicMenuUrl: string | null;
   suspensionReason: string | null;
   archiveReason: string | null;
-  subscriptionHistory: SubscriptionHistoryItem[];
-}
-
-export interface CompanyFilters extends PaginationParams {
-  search?: string;
-  status?: CompanyStatus | "all";
-  plan?: string;
-  expiringSoon?: boolean;
-  archived?: boolean;
-  registeredFrom?: string;
-  registeredTo?: string;
-  sortBy?:
-    | "createdAt_desc"
-    | "createdAt_asc"
-    | "name_asc"
-    | "name_desc"
-    | "expiration_asc"
-    | "scans_desc";
-}
-
-export interface CreateCompanyPayload {
-  name: string;
-  logo: string | null;
-  phone: string;
-  address?: string;
-  country: string;
-  city: string;
-  description?: string;
-  subscriptionPlanId: string;
-  subscriptionStartDate: string;
-  subscriptionDurationMonths: number;
-  subscriptionEndDate: string;
-  initialStatus: "active" | "trial";
-  isFreeTrial: boolean;
-}
-
-export interface UpdateCompanyPayload {
-  name?: string;
-  logo?: string | null;
-  phone?: string | null;
-  address?: string | null;
-  country?: string | null;
-  city?: string | null;
-  description?: string | null;
-  branchManagementEnabled?: boolean;
-}
-
-export type CompanyActivityType =
-  | "company_created"
-  | "account_activated"
-  | "account_suspended"
-  | "account_reactivated"
-  | "subscription_changed"
-  | "subscription_extended"
-  | "trial_created"
-  | "support_access_used"
-  | "company_archived"
-  | "company_restored"
-  | "company_updated";
-
-export interface CompanyActivity {
-  id: string;
-  type: CompanyActivityType;
-  action: string;
-  timestamp: string;
-  adminName: string;
-  adminId: string;
-  details: string | null;
-}
-
-export type PaymentStatus = "paid" | "pending" | "failed" | "refunded";
-
-export interface CompanyPayment {
-  id: string;
-  paymentDate: string;
-  amount: number;
-  currency: string;
-  paymentMethod: string;
-  status: PaymentStatus;
-  invoiceReference: string;
-}
-
-export interface CompanyBranch {
-  id: string;
-  name: string;
-  address: string;
-  status: "active" | "inactive";
-  qrScans: number;
-}
-
-export interface CompanyEmployee {
-  id: string;
-  name: string;
-  role: string;
-  branchName: string | null;
-  status: "active" | "invited" | "disabled";
-}
-
-export interface CompanyBranchesResponse {
-  enabled: boolean;
-  branches: CompanyBranch[];
-  employees: CompanyEmployee[];
-}
-
-export interface MenuPreviewResponse {
-  available: boolean;
-  url: string | null;
-  reason?: string;
-}
-
-export interface SupportAccessResponse {
-  granted: boolean;
-  isSimulated: boolean;
-  sessionId: string;
-  adminId: string;
-  companyId: string;
-  grantedAt: string;
-  expiresAt: string;
-  portalUrl: string | null;
-  notice: string;
-}
-
-export interface CompanyActionPayload {
-  reason?: string;
 }

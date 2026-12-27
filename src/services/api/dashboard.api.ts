@@ -1,50 +1,82 @@
 import { API_ENDPOINTS, isMockMode } from "@/lib/constants";
 import { dashboardMockService } from "@/mocks/dashboard.mock";
 import { apiClient } from "./client";
-import type { PaginatedResponse } from "@/types/api";
 import type {
-  DashboardOverview,
-  NotificationItem,
-  QrScanItem,
+  CompanyListItem,
+  CompanyStatus,
+  OverviewBundleResponse,
+  OverviewRevenueResponse,
+  OverviewStatsResponse,
+  OverviewSubscriptionsResponse,
+  Paginated,
+  QrScanDetailResponse,
+  QrScanListItem,
   QrScansParams,
   RevenueDateRange,
-  RevenueResponse,
-  SubscriptionStatusSummary,
 } from "@/types/dashboard";
 
 export const dashboardApi = {
-  async getOverview(signal?: AbortSignal): Promise<DashboardOverview> {
+  async getOverviewBundle(signal?: AbortSignal): Promise<OverviewBundleResponse> {
     if (isMockMode()) {
-      return dashboardMockService.getOverview();
+      return dashboardMockService.getOverviewBundle();
     }
-    return apiClient.get<DashboardOverview>(
-      API_ENDPOINTS.dashboard.overview,
+    return apiClient.get<OverviewBundleResponse>(
+      API_ENDPOINTS.overview.bundle,
+      undefined,
+      { signal }
+    );
+  },
+
+  async getStats(signal?: AbortSignal): Promise<OverviewStatsResponse> {
+    if (isMockMode()) {
+      return dashboardMockService.getStats();
+    }
+    return apiClient.get<OverviewStatsResponse>(
+      API_ENDPOINTS.overview.stats,
       undefined,
       { signal }
     );
   },
 
   async getRevenue(
-    range: RevenueDateRange = "12m",
+    period: RevenueDateRange = "6m",
     signal?: AbortSignal
-  ): Promise<RevenueResponse> {
+  ): Promise<OverviewRevenueResponse> {
     if (isMockMode()) {
-      return dashboardMockService.getRevenue(range);
+      return dashboardMockService.getRevenue(period);
     }
-    return apiClient.get<RevenueResponse>(
-      API_ENDPOINTS.dashboard.revenue,
-      { range },
+    return apiClient.get<OverviewRevenueResponse>(
+      API_ENDPOINTS.overview.revenue,
+      { period },
       { signal }
     );
   },
 
-  async getSubscriptionStatus(signal?: AbortSignal): Promise<SubscriptionStatusSummary> {
+  async getSubscriptionStatus(
+    signal?: AbortSignal
+  ): Promise<OverviewSubscriptionsResponse> {
     if (isMockMode()) {
       return dashboardMockService.getSubscriptionStatus();
     }
-    return apiClient.get<SubscriptionStatusSummary>(
-      API_ENDPOINTS.dashboard.subscriptionStatus,
+    return apiClient.get<OverviewSubscriptionsResponse>(
+      API_ENDPOINTS.overview.subscriptions,
       undefined,
+      { signal }
+    );
+  },
+
+  async getSubscriptionsByStatus(
+    status: CompanyStatus,
+    page = 1,
+    limit = 20,
+    signal?: AbortSignal
+  ): Promise<Paginated<CompanyListItem>> {
+    if (isMockMode()) {
+      return dashboardMockService.getSubscriptionsByStatus(status, page, limit);
+    }
+    return apiClient.get<Paginated<CompanyListItem>>(
+      API_ENDPOINTS.overview.subscriptionsByStatus(status),
+      { page, limit },
       { signal }
     );
   },
@@ -52,32 +84,51 @@ export const dashboardApi = {
   async getQrScans(
     params: QrScansParams = {},
     signal?: AbortSignal
-  ): Promise<PaginatedResponse<QrScanItem>> {
+  ): Promise<Paginated<QrScanListItem>> {
     if (isMockMode()) {
       return dashboardMockService.getQrScans(params);
     }
-    return apiClient.get<PaginatedResponse<QrScanItem>>(
-      API_ENDPOINTS.dashboard.qrScans,
-      params as Record<string, unknown>,
+    return apiClient.get<Paginated<QrScanListItem>>(
+      API_ENDPOINTS.overview.qrScans,
+      {
+        search: params.search || "",
+        period: params.period || "30d",
+        sort: params.sort || "most",
+        page: params.page || 1,
+        limit: params.limit || 20,
+      },
       { signal }
     );
   },
 
-  async getNotifications(signal?: AbortSignal): Promise<NotificationItem[]> {
+  async getQrScanDetail(
+    companyId: string,
+    period: "7d" | "30d" | "90d" = "30d",
+    signal?: AbortSignal
+  ): Promise<QrScanDetailResponse> {
     if (isMockMode()) {
-      return dashboardMockService.getNotifications();
+      return dashboardMockService.getQrScanDetail(companyId, period);
     }
-    return apiClient.get<NotificationItem[]>(
-      API_ENDPOINTS.dashboard.notifications,
-      undefined,
+    return apiClient.get<QrScanDetailResponse>(
+      API_ENDPOINTS.overview.qrScanDetail(companyId),
+      { period },
       { signal }
     );
   },
 
-  async markNotificationRead(id: string): Promise<void> {
+  async globalSearch(
+    q: string,
+    page = 1,
+    limit = 20,
+    signal?: AbortSignal
+  ): Promise<Paginated<CompanyListItem>> {
     if (isMockMode()) {
-      return dashboardMockService.markNotificationRead(id);
+      return dashboardMockService.globalSearch(q, page, limit);
     }
-    await apiClient.patch<void>(`${API_ENDPOINTS.dashboard.notifications}/${id}/read`);
+    return apiClient.get<Paginated<CompanyListItem>>(
+      API_ENDPOINTS.search,
+      { q, page, limit },
+      { signal }
+    );
   },
 };

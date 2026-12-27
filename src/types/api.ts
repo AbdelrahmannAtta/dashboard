@@ -1,5 +1,6 @@
 export interface ApiError {
   message: string;
+  error?: string;
   code?: string;
   statusCode?: number;
   fieldErrors?: Record<string, string>;
@@ -29,11 +30,4 @@ export interface PaginatedResponse<T> {
 export interface PaginationParams {
   page?: number;
   pageSize?: number;
-}
-
-export interface UploadResponse {
-  url: string;
-  fileKey: string;
-  uploadedAt: string;
-  isSimulated?: boolean;
 }

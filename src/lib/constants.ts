@@ -2,12 +2,20 @@ export type ApiMode = "mock" | "real";
 
 export const APP_CONFIG = {
   appName: process.env.NEXT_PUBLIC_APP_NAME || "QREVO",
-  apiUrl: (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api/v1").replace(
-    /\/+$/,
-    ""
-  ),
-  apiMode: (process.env.NEXT_PUBLIC_API_MODE === "real" ? "real" : "mock") as ApiMode,
-  defaultPageSize: 10,
+  /**
+   * Browser-side proxy base URL.
+   * Requests go through Next.js Route Handler `/api/qrevo/*` which attaches
+   * the server-only `COMPANY_ADMIN_KEY` (`x-company-key`) and forwards to `QREVO_API_URL`.
+   */
+  proxyBaseUrl: "/api/qrevo",
+  apiMode: (process.env.NEXT_PUBLIC_API_MODE === "mock" &&
+    process.env.NODE_ENV !== "production"
+    ? "mock"
+    : "real") as ApiMode,
+  defaultCurrency: "EGP",
+  defaultPageSize: 20,
+  defaultAdminActor: "Ziad",
+  publicStorefrontOrigin: "https://qrevo-system.vercel.app",
   tokenStorageKey: "qrmenu_admin_token",
   companyTokenStorageKey: "qrmenu_company_token",
 } as const;
@@ -17,8 +25,7 @@ export function isMockMode(): boolean {
 }
 
 /**
- * Centralized backend endpoint definitions.
- * Adjust these paths to match your backend API documentation when switching to real mode.
+ * Centralized QREVO Backend endpoint definitions (forwarded via `/api/qrevo`).
  */
 export const API_ENDPOINTS = {
   auth: {
@@ -28,36 +35,43 @@ export const API_ENDPOINTS = {
     companySession: "/company/auth/session",
     companyLogout: "/company/auth/logout",
   },
-  dashboard: {
-    overview: "/admin/dashboard/overview",
-    revenue: "/admin/dashboard/revenue",
-    qrScans: "/admin/dashboard/qr-scans",
-    subscriptionStatus: "/admin/dashboard/subscription-status",
-    expiringSubscriptions: "/admin/dashboard/expiring-subscriptions",
-    loyaltyCustomers: "/admin/dashboard/loyalty-customers",
-    notifications: "/admin/dashboard/notifications",
+  overview: {
+    bundle: "/company/overview",
+    stats: "/company/overview/stats",
+    revenue: "/company/overview/revenue",
+    subscriptions: "/company/overview/subscriptions",
+    subscriptionsByStatus: (status: string) =>
+      `/company/overview/subscriptions/${encodeURIComponent(status)}`,
+    qrScans: "/company/overview/qr-scans",
+    qrScanDetail: (companyId: string) =>
+      `/company/overview/qr-scans/${encodeURIComponent(companyId)}`,
   },
-  companies: {
-    list: "/admin/companies",
-    create: "/admin/companies",
-    uploadLogo: "/admin/uploads/company-logo",
-    detail: (id: string) => `/admin/companies/${id}`,
-    update: (id: string) => `/admin/companies/${id}`,
-    activate: (id: string) => `/admin/companies/${id}/activate`,
-    suspend: (id: string) => `/admin/companies/${id}/suspend`,
-    reactivate: (id: string) => `/admin/companies/${id}/reactivate`,
-    changePlan: (id: string) => `/admin/companies/${id}/change-plan`,
-    extendSubscription: (id: string) => `/admin/companies/${id}/extend-subscription`,
-    trial: (id: string) => `/admin/companies/${id}/trial`,
-    archive: (id: string) => `/admin/companies/${id}/archive`,
-    restore: (id: string) => `/admin/companies/${id}/restore`,
-    activity: (id: string) => `/admin/companies/${id}/activity`,
-    payments: (id: string) => `/admin/companies/${id}/payments`,
-    branches: (id: string) => `/admin/companies/${id}/branches`,
-    menuPreview: (id: string) => `/admin/companies/${id}/menu-preview`,
-    supportAccess: (id: string) => `/admin/companies/${id}/support-access`,
-  },
-  subscriptions: {
-    plans: "/admin/subscriptions/plans",
+  search: "/company/search",
+  subscriptionPlans: "/company/subscription-plans",
+  auditLogs: "/company/audit-logs",
+  venues: {
+    list: "/company/venues",
+    search: "/company/venues/search",
+    create: "/company/venues",
+    detail: (companyId: string) => `/company/venues/${encodeURIComponent(companyId)}`,
+    update: (companyId: string) => `/company/venues/${encodeURIComponent(companyId)}`,
+    activate: (companyId: string) =>
+      `/company/venues/${encodeURIComponent(companyId)}/activate`,
+    pause: (companyId: string) =>
+      `/company/venues/${encodeURIComponent(companyId)}/pause`,
+    changeSubscription: (companyId: string) =>
+      `/company/venues/${encodeURIComponent(companyId)}/subscription`,
+    extendSubscription: (companyId: string) =>
+      `/company/venues/${encodeURIComponent(companyId)}/subscription/extend`,
+    startTrial: (companyId: string) =>
+      `/company/venues/${encodeURIComponent(companyId)}/subscription/trial`,
+    menuPreview: (companyId: string) =>
+      `/company/venues/${encodeURIComponent(companyId)}/menu-preview`,
+    supportAccess: (companyId: string) =>
+      `/company/venues/${encodeURIComponent(companyId)}/support-access`,
+    archive: (companyId: string) =>
+      `/company/venues/${encodeURIComponent(companyId)}/archive`,
+    restore: (companyId: string) =>
+      `/company/venues/${encodeURIComponent(companyId)}/restore`,
   },
 } as const;

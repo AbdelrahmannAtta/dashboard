@@ -23,16 +23,49 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useRevenueChart } from "@/hooks/useDashboard";
 import { useLanguage } from "@/i18n/LanguageProvider";
+import { APP_CONFIG } from "@/lib/constants";
 import { formatCurrency } from "@/lib/utils";
-import type { RevenueDateRange } from "@/types/dashboard";
+import type { ApiError } from "@/types/api";
+import type { OverviewRevenueResponse, RevenueDateRange } from "@/types/dashboard";
 
-export function RevenueChart() {
+interface RevenueChartProps {
+  initialRevenue?: OverviewRevenueResponse;
+  bundleLoading?: boolean;
+  bundleError?: ApiError | null;
+  onRetryBundle?: () => void;
+}
+
+export function RevenueChart({
+  initialRevenue,
+  bundleLoading = false,
+  bundleError = null,
+  onRetryBundle,
+}: RevenueChartProps) {
   const { t, locale } = useLanguage();
-  const [range, setRange] = useState<RevenueDateRange>("12m");
-  const { data, isLoading, isError, error, refetch } = useRevenueChart(range);
+  const [range, setRange] = useState<RevenueDateRange>("6m");
+  const {
+    data: periodData,
+    isLoading: periodLoading,
+    isError: periodIsError,
+    error: periodError,
+    refetch,
+  } = useRevenueChart(range, initialRevenue);
+
+  const activeData = range === "6m" && initialRevenue ? initialRevenue : periodData;
+  const isLoading =
+    (range === "6m" && bundleLoading && !activeData) ||
+    (range !== "6m" && periodLoading);
+  const isError =
+    (range === "6m" && Boolean(bundleError) && !activeData) ||
+    (range !== "6m" && periodIsError);
+  const errorMsg =
+    range === "6m"
+      ? bundleError?.message
+      : (periodError as ApiError | undefined)?.message;
 
   const numberLocale = locale === "ar" ? "ar-EG" : "en-US";
-  const currency = data?.currency || "USD";
+  const currency = activeData?.currency || APP_CONFIG.defaultCurrency;
+  const points = activeData?.points ?? [];
 
   const ranges: { id: RevenueDateRange; label: string }[] = [
     { id: "6m", label: t.dashboard.revenueChart.range6m },
@@ -76,10 +109,16 @@ export function RevenueChart() {
         ) : isError ? (
           <ErrorState
             title={t.dashboard.revenueChart.error}
-            message={error?.message}
-            onRetry={() => refetch()}
+            message={errorMsg}
+            onRetry={() => {
+              if (range === "6m" && onRetryBundle) {
+                onRetryBundle();
+              } else {
+                refetch();
+              }
+            }}
           />
-        ) : !data?.data || data.data.length === 0 ? (
+        ) : points.length === 0 ? (
           <EmptyState
             title={t.dashboard.revenueChart.empty}
             icon={<BarChart3 className="h-5 w-5" />}
@@ -88,7 +127,7 @@ export function RevenueChart() {
           <div className="h-[290px] w-full pt-2" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart
-                data={data.data}
+                data={points}
                 margin={{ top: 10, right: 12, left: 0, bottom: 0 }}
               >
                 <defs>
@@ -115,19 +154,26 @@ export function RevenueChart() {
                   tickLine={false}
                   axisLine={false}
                   tickFormatter={(val: number) =>
-                    val >= 1000 ? `$${(val / 1000).toFixed(0)}k` : `$${val}`
+                    val >= 1000
+                      ? `${currency} ${(val / 1000).toFixed(0)}k`
+                      : `${currency} ${val}`
                   }
                 />
                 <Tooltip
                   cursor={{ stroke: "#D6A51F", strokeWidth: 1, strokeDasharray: "4 4" }}
                   content={({ active, payload, label }) => {
                     if (!active || !payload?.length) return null;
-                    const value = Number(payload[0]?.value ?? 0);
+                    const row = payload[0]?.payload as {
+                      totalRevenue?: number;
+                      currency?: string;
+                    };
+                    const value = Number(row?.totalRevenue ?? payload[0]?.value ?? 0);
+                    const ptCurrency = row?.currency || currency;
                     return (
                       <div className="rounded-xl border border-[#2A2A2E] bg-[#111111] px-3.5 py-2.5 shadow-xl">
                         <p className="text-xs font-medium text-zinc-400">{label}</p>
                         <p className="mt-1 text-sm font-semibold text-[#E8B923] tabular-nums">
-                          {formatCurrency(value, currency, numberLocale)}
+                          {formatCurrency(value, ptCurrency, numberLocale)}
                         </p>
                       </div>
                     );
@@ -135,7 +181,7 @@ export function RevenueChart() {
                 />
                 <Area
                   type="monotone"
-                  dataKey="revenue"
+                  dataKey="totalRevenue"
                   stroke="#D6A51F"
                   strokeWidth={2}
                   fill="url(#goldRevenueFill)"

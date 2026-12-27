@@ -97,6 +97,7 @@ export const ar: TranslationDictionary = {
   status: {
     active: "نشط",
     trial: "تجريبي",
+    paused: "متوقف مؤقتاً",
     expired: "منتهي",
     suspended: "موقوف",
     archived: "مؤرشف",

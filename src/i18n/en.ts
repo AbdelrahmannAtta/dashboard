@@ -97,6 +97,7 @@ export const en: TranslationDictionary = {
   status: {
     active: "Active",
     trial: "Trial",
+    paused: "Paused",
     expired: "Expired",
     suspended: "Suspended",
     archived: "Archived",
