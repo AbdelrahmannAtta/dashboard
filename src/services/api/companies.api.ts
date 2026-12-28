@@ -230,4 +230,20 @@ export const companiesApi = {
       signal,
     });
   },
+
+  async uploadLogo(file: File): Promise<{ url: string }> {
+    const formData = new FormData();
+    formData.append("file", file);
+    const data = await apiClient.upload<{
+      url?: string;
+      path?: string;
+      imageUrl?: string;
+      fileUrl?: string;
+    }>(API_ENDPOINTS.uploads, formData);
+    const url = data.url || data.imageUrl || data.fileUrl || data.path || "";
+    if (!url) {
+      throw new Error("Backend upload response did not return an image URL.");
+    }
+    return { url };
+  },
 };

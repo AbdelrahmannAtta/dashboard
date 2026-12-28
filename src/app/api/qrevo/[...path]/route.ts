@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const ALLOWED_ROOT_SEGMENTS = new Set(["company"]);
+const ALLOWED_ROOT_SEGMENTS = new Set(["company", "uploads"]);
 const UPSTREAM_TIMEOUT_MS = 15000;
 
 function getBackendConfig() {
   const baseUrl = (
     process.env.QREVO_API_URL ||
     process.env.BACKEND_API_URL ||
-    "https://qrevo-backend.vercel.app"
+    "https://api.qrevo.net"
   ).replace(/\/+$/, "");
   const companyAdminKey = process.env.COMPANY_ADMIN_KEY?.trim() || "";
   const defaultAdminActor = process.env.QREVO_ADMIN_ACTOR?.trim() || "Ziad";
@@ -99,19 +99,31 @@ async function handleProxy(
   const targetUrl = `${baseUrl}/${targetPath}${search}`;
 
   const incomingAdmin = request.headers.get("x-company-admin")?.trim();
-  const headers: HeadersInit = {
+  const incomingContentType = request.headers.get("content-type") || "";
+  const isMultipart = incomingContentType.toLowerCase().includes("multipart/form-data");
+
+  const headers: Record<string, string> = {
     "x-company-key": companyAdminKey,
     "x-company-admin": incomingAdmin || defaultAdminActor,
-    "Content-Type": "application/json",
     Accept: "application/json",
   };
 
-  let body: string | undefined;
+  let body: BodyInit | undefined;
   if (request.method !== "GET" && request.method !== "HEAD") {
-    try {
-      body = await request.text();
-    } catch {
-      body = undefined;
+    if (isMultipart) {
+      try {
+        body = await request.formData();
+      } catch {
+        body = undefined;
+      }
+    } else {
+      headers["Content-Type"] = incomingContentType || "application/json";
+      try {
+        const textBody = await request.text();
+        body = textBody.length > 0 ? textBody : undefined;
+      } catch {
+        body = undefined;
+      }
     }
   }
 
@@ -121,7 +133,7 @@ async function handleProxy(
       {
         method: request.method,
         headers,
-        body: body && body.length > 0 ? body : undefined,
+        body,
       },
       request.method
     );

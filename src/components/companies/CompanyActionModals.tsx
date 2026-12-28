@@ -61,6 +61,7 @@ import {
 } from "@/types/company";
 import type { ApiError } from "@/types/api";
 import type { CompanyModalAction } from "./CompanyActions";
+import { CompanyLogoField } from "./CompanyLogoField";
 
 interface CompanyActionModalsProps {
   company: CompanyListItem | CompanyDetails | null;
@@ -1141,9 +1142,13 @@ function EditCompanyForm({
             onChange={(e) => setEmail(e.target.value)}
           />
         </div>
-        <div className="space-y-1.5">
-          <Label>Logo URL</Label>
-          <Input value={logo} onChange={(e) => setLogo(e.target.value)} />
+        <div className="sm:col-span-2">
+          <CompanyLogoField
+            id="edit-company-logo"
+            label="Logo URL"
+            value={logo}
+            onChange={setLogo}
+          />
         </div>
         <div className="space-y-1.5">
           <Label>{t.companies.table.accessCode} / PIN</Label>

@@ -8,14 +8,34 @@ export const APP_CONFIG = {
    * the server-only `COMPANY_ADMIN_KEY` (`x-company-key`) and forwards to `QREVO_API_URL`.
    */
   proxyBaseUrl: "/api/qrevo",
+  /**
+   * Public backend API origin used to resolve relative `/uploads/...` media paths.
+   */
+  apiUrl: (process.env.NEXT_PUBLIC_API_URL || "https://api.qrevo.net").replace(
+    /\/+$/,
+    ""
+  ),
+  /**
+   * Frontend production origin on Verpex.
+   */
+  siteUrl: (process.env.NEXT_PUBLIC_SITE_URL || "https://qrevo.net").replace(
+    /\/+$/,
+    ""
+  ),
+  /**
+   * Optional legacy media origin for unmigrated relative `/images/...` paths.
+   */
+  legacyMediaOrigin: (process.env.NEXT_PUBLIC_LEGACY_MEDIA_ORIGIN || "").replace(
+    /\/+$/,
+    ""
+  ),
   apiMode: (process.env.NEXT_PUBLIC_API_MODE === "mock" &&
-    process.env.NODE_ENV !== "production"
+  process.env.NODE_ENV !== "production"
     ? "mock"
     : "real") as ApiMode,
   defaultCurrency: "EGP",
   defaultPageSize: 20,
   defaultAdminActor: "Ziad",
-  publicStorefrontOrigin: "https://qrevo-system.vercel.app",
   tokenStorageKey: "qrmenu_admin_token",
   companyTokenStorageKey: "qrmenu_company_token",
 } as const;
@@ -35,6 +55,7 @@ export const API_ENDPOINTS = {
     companySession: "/company/auth/session",
     companyLogout: "/company/auth/logout",
   },
+  uploads: "/uploads",
   overview: {
     bundle: "/company/overview",
     stats: "/company/overview/stats",

@@ -183,6 +183,21 @@ export const apiClient = {
     return response.data;
   },
 
+  async upload<T>(
+    url: string,
+    formData: FormData,
+    config?: AxiosRequestConfig
+  ): Promise<T> {
+    const response = await axiosInstance.post<T>(url, formData, {
+      ...config,
+      headers: {
+        ...config?.headers,
+        "Content-Type": undefined,
+      },
+    });
+    return response.data;
+  },
+
   async patch<T, D = unknown>(
     url: string,
     data?: D,

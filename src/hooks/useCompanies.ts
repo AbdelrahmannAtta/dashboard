@@ -184,3 +184,9 @@ export function useCompanyActionMutations() {
     supportAccess,
   };
 }
+
+export function useUploadCompanyLogo() {
+  return useMutation({
+    mutationFn: (file: File) => companiesApi.uploadLogo(file),
+  });
+}

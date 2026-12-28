@@ -45,7 +45,7 @@ export default function SettingsPage() {
                 {t.placeholders.settings.apiBaseUrl}
               </span>
               <span className="font-mono text-xs text-zinc-200 truncate">
-                {APP_CONFIG.proxyBaseUrl} → server BACKEND_API_URL
+                {APP_CONFIG.proxyBaseUrl} → {APP_CONFIG.apiUrl}
               </span>
             </div>
           </CardContent>

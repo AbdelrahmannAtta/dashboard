@@ -40,6 +40,7 @@ import { useLanguage } from "@/i18n/LanguageProvider";
 import { formatCurrency } from "@/lib/utils";
 import { getLocalizedText, type CompanyDetails } from "@/types/company";
 import type { ApiError } from "@/types/api";
+import { CompanyLogoField } from "./CompanyLogoField";
 
 const createCompanySchema = z.object({
   slug: z
@@ -480,14 +481,18 @@ export function CompanyForm() {
                 <Input id="addressAr" dir="rtl" {...register("addressAr")} />
               </div>
 
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="logo">
-                  Logo URL ({t.common.optional})
-                </Label>
-                <Input
-                  id="logo"
-                  {...register("logo")}
-                  placeholder="https://... or /images/..."
+              <div className="sm:col-span-2">
+                <Controller
+                  name="logo"
+                  control={control}
+                  render={({ field }) => (
+                    <CompanyLogoField
+                      id="logo"
+                      label={`Logo URL (${t.common.optional})`}
+                      value={field.value || ""}
+                      onChange={field.onChange}
+                    />
+                  )}
                 />
               </div>
             </div>

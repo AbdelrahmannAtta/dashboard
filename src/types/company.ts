@@ -1,3 +1,4 @@
+import { APP_CONFIG } from "@/lib/constants";
 import type { IsoDate, Localized, Paginated } from "./dashboard";
 
 export type { Localized, Paginated } from "./dashboard";
@@ -181,11 +182,26 @@ export function getLocalizedText(
 
 export function resolveCompanyLogoUrl(logo: string | null | undefined): string | null {
   if (!logo) return null;
-  if (logo.startsWith("http://") || logo.startsWith("https://") || logo.startsWith("data:")) {
-    return logo;
+  const trimmed = logo.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith("data:")) {
+    return trimmed;
   }
-  if (logo.startsWith("/")) {
-    return `https://qrevo-system.vercel.app${logo}`;
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+    if (
+      trimmed.startsWith("http://api.qrevo.net") ||
+      trimmed.startsWith("http://qrevo.net")
+    ) {
+      return `https://${trimmed.slice("http://".length)}`;
+    }
+    return trimmed;
+  }
+  if (trimmed.startsWith("/uploads/")) {
+    return `${APP_CONFIG.apiUrl}${trimmed}`;
+  }
+  if (trimmed.startsWith("/")) {
+    const origin = APP_CONFIG.legacyMediaOrigin || APP_CONFIG.apiUrl;
+    return `${origin}${trimmed}`;
   }
   return null;
 }
