@@ -1,13 +1,13 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ChevronLeft,
   ChevronRight,
   LogOut,
-  QrCode,
   X,
 } from "lucide-react";
 import { BOTTOM_NAV_ITEMS, PRIMARY_NAV_ITEMS } from "@/config/navigation";
@@ -74,9 +74,14 @@ export function Sidebar({
             onClick={isMobileDrawer ? onCloseMobile : undefined}
             className="flex items-center gap-3 overflow-hidden"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#D6A51F]/40 bg-[#D6A51F]/10 text-[#E8B923]">
-              <QrCode className="h-5 w-5" />
-            </div>
+            <Image
+              src="/logo.png"
+              alt={t.common.appName}
+              width={36}
+              height={36}
+              className="h-9 w-9 shrink-0 rounded-xl object-cover"
+              priority
+            />
             {!isCollapsed && (
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold tracking-tight text-white">

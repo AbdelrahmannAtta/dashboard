@@ -1,12 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import {
   FlaskConical,
   Globe,
   KeyRound,
   Loader2,
-  QrCode,
   ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -82,9 +82,14 @@ export default function LoginPage() {
 
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center">
-          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#D6A51F]/40 bg-[#D6A51F]/10 text-[#E8B923]">
-            <QrCode className="h-6 w-6" />
-          </div>
+          <Image
+            src="/logo.png"
+            alt={t.common.appName}
+            width={56}
+            height={56}
+            className="mb-4 h-14 w-14 rounded-2xl object-cover"
+            priority
+          />
           <h1 className="text-2xl font-semibold tracking-tight text-white">
             {t.auth.companyLoginTitle}
           </h1>

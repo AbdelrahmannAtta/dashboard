@@ -26,9 +26,16 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "QRMenu Control — Super Admin Dashboard",
+  title: "QREVO Control — Super Admin Dashboard",
   description:
     "Platform owner & internal operations console for the QR Menu SaaS platform.",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon.png", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-icon.png", type: "image/png" }],
+  },
 };
 
 export default function RootLayout({
